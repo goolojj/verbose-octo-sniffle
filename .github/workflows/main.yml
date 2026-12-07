@@ -1,0 +1,48 @@
+name: Build VeloxPvP & MotionBlur 1.21.11 JAR
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Force Unzip Any ZIP
+        run: |
+          for f in *.zip; do
+            [ -f "$f" ] && unzip -o "$f"
+          done
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Build VeloxPvP JAR
+        run: |
+          BUILD_FILE=$(find . -name "build.gradle" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: build.gradle not found!"
+            ls -la
+            exit 1
+          fi
+          cd "$(dirname "$BUILD_FILE")"
+          gradle build --no-daemon
+
+      - name: Upload VeloxPvP 1.21.11 JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: VeloxPvP-Blur-1.21.11-JAR
+          path: |
+            **/build/libs/veloxpvp-blur-1.21.11-*.jar
+            !**/build/libs/*-sources.jar
